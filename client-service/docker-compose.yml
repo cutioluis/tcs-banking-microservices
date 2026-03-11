@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+
+  # ─── MySQL ──────────────────────────────────────────────────────────────────
+  client-mysql:
+    image: mysql:8.0
+    container_name: client-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: client_db
+      MYSQL_USER: client_user
+      MYSQL_PASSWORD: client_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - client-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - banking-network
+
+  # ─── RabbitMQ ────────────────────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"       # AMQP
+      - "15672:15672"     # Management UI
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - banking-network
+
+  # ─── Client Service ───────────────────────────────────────────────────────────
+  client-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: client-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: client-mysql
+      MYSQL_PORT: 3306
+      MYSQL_DB: client_db
+      MYSQL_USER: client_user
+      MYSQL_PASSWORD: client_password
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASSWORD: guest
+    ports:
+      - "8081:8081"
+    depends_on:
+      client-mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - banking-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  client-mysql-data:
+  rabbitmq-data:
+
+networks:
+  banking-network:
+    driver: bridge

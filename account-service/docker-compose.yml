@@ -1,0 +1,67 @@
+services:
+
+  # ─── MySQL (account-db) ──────────────────────────────────────────────────────
+  account-mysql:
+    image: mysql:8.0
+    container_name: account-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: account_db
+      MYSQL_USER: account_user
+      MYSQL_PASSWORD: account_password
+    ports:
+      - "3307:3306"    # Puerto 3307 local para no colisionar con client-service (3306)
+    volumes:
+      - account-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - banking-network
+
+  # ─── Account Service ───────────────────────────────────────────────────────────
+  account-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: account-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: account-mysql
+      MYSQL_PORT: 3306
+      MYSQL_DB: account_db
+      MYSQL_USER: account_user
+      MYSQL_PASSWORD: account_password
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASSWORD: guest
+      CLIENT_SERVICE_HOST: client-service
+      CLIENT_SERVICE_PORT: 8081
+    ports:
+      - "8082:8082"
+    depends_on:
+      account-mysql:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - banking-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  account-mysql-data:
+
+networks:
+  banking-network:
+    external: true
+    name: client-service_banking-network

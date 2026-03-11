@@ -1,0 +1,31 @@
+# ── Compiled output ──────────────────────────────────────────
+**/target/
+**/*.class
+**/*.jar
+**/*.war
+
+# ── IDE ──────────────────────────────────────────────────────
+**/.idea/
+**/*.iml
+**/*.iws
+**/*.ipr
+**/.vscode/
+
+# ── Logs ─────────────────────────────────────────────────────
+**/logs/
+**/*.log
+
+# ── OS ───────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Maven wrapper cache ───────────────────────────────────────
+!**/.mvn/wrapper/maven-wrapper.jar
+!**/.mvn/wrapper/maven-wrapper.properties
+
+# ── Spring Boot devtools restart ─────────────────────────────
+**/.spring-boot-devtools.properties
+
+# ── Environment secrets ───────────────────────────────────────
+**/.env
+**/.env.local

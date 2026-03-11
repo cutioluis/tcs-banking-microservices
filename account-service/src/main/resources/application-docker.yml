@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:account-mysql}:${MYSQL_PORT:3306}/${MYSQL_DB:account_db}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:account_user}
+    password: ${MYSQL_PASSWORD:account_password}
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+app:
+  client-service:
+    url: http://${CLIENT_SERVICE_HOST:client-service}:${CLIENT_SERVICE_PORT:8081}/api/v1

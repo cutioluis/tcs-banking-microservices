@@ -1,0 +1,159 @@
+spring:
+  application:
+    name: account-service
+
+  cloud:
+    compatibility-verifier:
+      enabled: false
+
+  # ─── JPA / Hibernate ─────────────────────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          batch_size: 20
+          fetch_size: 50
+        order_inserts: true
+        order_updates: true
+    show-sql: false
+    open-in-view: false
+
+  # ─── DataSource (MySQL) ───────────────────────────────────────────────
+  datasource:
+    url: jdbc:mysql://localhost:3306/account_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: account_user
+    password: account_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+
+  # ─── RabbitMQ ────────────────────────────────────────────────────────
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
+    listener:
+      simple:
+        concurrency: 3
+        max-concurrency: 5
+        prefetch: 1
+
+  # ─── Flyway ──────────────────────────────────────────────────────────
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ─── Jackson ─────────────────────────────────────────────────────────
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: true
+    deserialization:
+      fail-on-unknown-properties: false
+
+  # ─── Security ────────────────────────────────────────────────────────
+  security:
+    user:
+      name: ${ACTUATOR_USER:actuator}
+      password: ${ACTUATOR_PASSWORD:actuator}
+
+# ─── Server ──────────────────────────────────────────────────────────────
+server:
+  port: 8082
+  compression:
+    enabled: true
+    min-response-size: 1024
+
+# ─── Actuator ────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+# ─── Logging ─────────────────────────────────────────────────────────────
+logging:
+  level:
+    root: INFO
+    com.tcs.intern: DEBUG
+    org.springframework.web: WARN
+    org.hibernate.SQL: DEBUG
+    org.springframework.security: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/account-service.log
+    max-size: 10MB
+    max-history: 10
+
+# ─── OpenFeign ───────────────────────────────────────────────────────────
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 5000
+        read-timeout: 5000
+        logger-level: BASIC
+  circuitbreaker:
+    enabled: true
+
+# ─── Resilience4j ────────────────────────────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    instances:
+      clientServiceClient:
+        register-health-indicator: true
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+  retry:
+    instances:
+      clientServiceClient:
+        max-attempts: 3
+        wait-duration: 1000
+        retry-exceptions:
+          - java.net.ConnectException
+          - java.net.SocketTimeoutException
+
+# ─── Custom Properties ───────────────────────────────────────────────────
+app:
+  version: 1.0.0
+  name: Account Service Microservice
+  client-service:
+    url: http://localhost:8081/api/v1
+  rabbitmq:
+    exchange: account-service-exchange
+    routing-keys:
+      account-created: account.created
+      account-updated: account.updated
+      account-deleted: account.deleted
+      transaction-completed: transaction.completed
+      transaction-reversed: transaction.reversed
+    queues:
+      account-created: account-created-queue
+      account-updated: account-updated-queue
+      account-deleted: account-deleted-queue
+      transaction-completed: transaction-completed-queue
+      transaction-reversed: transaction-reversed-queue
+    client-queues:
+      client-created: client-created-queue
+      client-updated: client-updated-queue
+      client-deleted: client-deleted-queue
